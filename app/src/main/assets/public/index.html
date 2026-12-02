@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Velocity Rush 3D</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Sniper Scope Overlay -->
+  <div id="sniper-scope" class="hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-h"></div>
+    <div class="scope-v"></div>
+  </div>
+
+  <!-- Damage / Wanted Vignette -->
+  <div id="damage-vignette"></div>
+  <div id="lightning-flash"></div>
+
+  <!-- Crosshair -->
+  <div id="crosshair" class="hidden">
+    <div class="ch-dot"></div>
+    <div class="ch-t"></div>
+    <div class="ch-b"></div>
+    <div class="ch-l"></div>
+    <div class="ch-r"></div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Minimap + Location + Wanted -->
+    <div id="hud-top-left">
+      <div class="minimap-frame">
+        <canvas id="minimap-canvas" width="140" height="140"></canvas>
+        <div class="minimap-north">N</div>
+      </div>
+      <div class="hud-district-bar">
+        <span id="hud-district">DOWNTOWN</span>
+        <span id="hud-clock">12:00</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Mission Objective & Toast Messages -->
+    <div id="hud-top-center">
+      <div id="wanted-bar">
+        <span class="star" data-s="1">★</span>
+        <span class="star" data-s="2">★</span>
+        <span class="star" data-s="3">★</span>
+        <span class="star" data-s="4">★</span>
+        <span class="star" data-s="5">★</span>
+        <span id="wanted-status"></span>
+      </div>
+      <div id="mission-box" class="hidden">
+        <div id="mission-title">MISSION</div>
+        <div id="mission-obj">Objective</div>
+        <div id="mission-timer" class="hidden">00:00</div>
+      </div>
+      <div id="toast-msg" class="hidden"></div>
+    </div>
+
+    <!-- Top Right: Stats, Money, Weapon, Menu Buttons -->
+    <div id="hud-top-right">
+      <div class="status-cluster">
+        <div class="money-row">$<span id="hud-money">2500</span></div>
+        <div class="bar-row">
+          <span class="bar-lbl">HP</span>
+          <div class="bar-track"><div id="bar-hp" class="bar-fill hp"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-lbl">AR</span>
+          <div class="bar-track"><div id="bar-armor" class="bar-fill armor"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-lbl" id="lbl-stam">ST</span>
+          <div class="bar-track"><div id="bar-stam" class="bar-fill stam"></div></div>
+        </div>
+        <div id="weapon-card">
+          <span id="hud-weapon-name">FISTS</span>
+          <span id="hud-ammo">--</span>
+        </div>
+      </div>
+      <div class="hud-quick-btns">
+        <button id="btn-map" class="hud-icon-btn" title="Map (M)">MAP</button>
+        <button id="btn-missions" class="hud-icon-btn" title="Missions">JOBS</button>
+        <button id="btn-cam" class="hud-icon-btn" title="Camera (C)">CAM</button>
+        <button id="btn-pause" class="hud-icon-btn" title="Pause (ESC)">II</button>
+      </div>
+    </div>
+
+    <!-- Context Interaction Prompt -->
+    <div id="interact-prompt" class="hidden">
+      <span id="interact-text">Press E / Tap to Interact</span>
+    </div>
+
+    <!-- Vehicle / Boat Speedometer -->
+    <div id="speedo-box" class="hidden">
+      <div class="speedo-main">
+        <span id="speedo-val">0</span>
+        <span class="speedo-unit">KM/H</span>
+      </div>
+      <div class="speedo-sub">
+        <span id="speedo-gear">D1</span>
+        <span id="speedo-veh-name">AURORA GT</span>
+      </div>
+      <div class="bar-track small"><div id="bar-veh-hp" class="bar-fill veh"></div></div>
+      <div class="bar-track small"><div id="bar-boost" class="bar-fill boost"></div></div>
+    </div>
+
+    <!-- TOUCH CONTROLS (On-Foot & Driving) -->
+    <div id="touch-layer">
+      <!-- Left Joystick (On Foot) -->
+      <div id="joy-zone" class="touch-foot">
+        <div id="joy-base">
+          <div id="joy-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Camera Look Drag Zone -->
+      <div id="cam-drag-zone"></div>
+
+      <!-- On-Foot Action Cluster -->
+      <div id="touch-foot-actions" class="touch-foot">
+        <button id="tc-shoot" class="tc-btn tc-fire">FIRE</button>
+        <button id="tc-aim" class="tc-btn tc-aim">AIM</button>
+        <button id="tc-jump" class="tc-btn tc-jump">JUMP</button>
+        <button id="tc-sprint" class="tc-btn tc-sprint">RUN</button>
+        <button id="tc-crouch" class="tc-btn tc-small">CROUCH</button>
+        <button id="tc-reload" class="tc-btn tc-small">RELOAD</button>
+        <button id="tc-wep-prev" class="tc-btn tc-tiny">&lt;</button>
+        <button id="tc-wep-next" class="tc-btn tc-tiny">&gt;</button>
+      </div>
+
+      <!-- Driving / Boat Controls -->
+      <div id="touch-drive-left" class="touch-drive hidden">
+        <button id="tc-left" class="tc-btn tc-steer">◀</button>
+        <button id="tc-right" class="tc-btn tc-steer">▶</button>
+      </div>
+      <div id="touch-drive-right" class="touch-drive hidden">
+        <button id="tc-brake" class="tc-btn tc-pedal brake">BRK</button>
+        <button id="tc-gas" class="tc-btn tc-pedal gas">GAS</button>
+        <button id="tc-boost" class="tc-btn tc-small">NITRO</button>
+        <button id="tc-lights" class="tc-btn tc-tiny">LIGHTS</button>
+      </div>
+
+      <!-- Shared Interact / Enter-Exit Button -->
+      <button id="tc-interact" class="tc-btn tc-interact hidden">ENTER</button>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="menu-screen" class="overlay-screen">
+    <div class="menu-panel">
+      <div class="brand-badge">OPEN-WORLD 3D ACTION</div>
+      <h1 class="game-title">VELOCITY RUSH 3D</h1>
+      <p class="game-sub">Explore the city, drive supercars, pilot boats, battle gangs, and rule the streets.</p>
+      <div class="menu-actions">
+        <button id="btn-continue" class="btn-primary hidden">CONTINUE GAME</button>
+        <button id="btn-new-game" class="btn-primary">NEW GAME</button>
+        <button id="btn-menu-settings" class="btn-secondary">SETTINGS</button>
+        <button id="btn-menu-controls" class="btn-secondary">CONTROLS</button>
+      </div>
+      <div class="menu-meta" id="menu-save-info">No saved progress yet</div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div id="pause-screen" class="overlay-screen hidden">
+    <div class="modal-card compact">
+      <h2>PAUSED</h2>
+      <div class="grid-btns">
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <button id="btn-open-map" class="btn-secondary">WORLD MAP</button>
+        <button id="btn-open-missions" class="btn-secondary">MISSIONS</button>
+        <button id="btn-open-garage" class="btn-secondary">GARAGE &amp; DEALER</button>
+        <button id="btn-open-inventory" class="btn-secondary">INVENTORY &amp; PROPERTY</button>
+        <button id="btn-save-now" class="btn-secondary">SAVE GAME</button>
+        <button id="btn-pause-settings" class="btn-secondary">SETTINGS</button>
+        <button id="btn-quit-menu" class="btn-danger">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORLD MAP MODAL -->
+  <div id="map-screen" class="overlay-screen hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>WORLD MAP — TAP TO SET GPS WAYPOINT</h2>
+        <button class="btn-close" data-close="map-screen">✕</button>
+      </div>
+      <div class="map-wrap">
+        <canvas id="worldmap-canvas" width="560" height="360"></canvas>
+        <div class="map-legend">
+          <div><span class="dot d-player"></span> You</div>
+          <div><span class="dot d-mission"></span> Mission</div>
+          <div><span class="dot d-garage"></span> Garage / Mod</div>
+          <div><span class="dot d-gun"></span> Gun Shop</div>
+          <div><span class="dot d-hosp"></span> Hospital</div>
+          <div><span class="dot d-police"></span> Police HQ</div>
+          <div><span class="dot d-prop"></span> Property</div>
+          <div><span class="dot d-wp"></span> Waypoint</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSIONS MODAL -->
+  <div id="missions-screen" class="overlay-screen hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>MISSIONS &amp; STORY</h2>
+        <button class="btn-close" data-close="missions-screen">✕</button>
+      </div>
+      <div id="missions-list" class="scroll-list"></div>
+    </div>
+  </div>
+
+  <!-- GARAGE / DEALERSHIP / CUSTOMIZER MODAL -->
+  <div id="garage-screen" class="overlay-screen hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>GARAGE &amp; VEHICLE DEALERSHIP</h2>
+        <div class="modal-cash">Cash: $<span id="garage-cash">0</span></div>
+        <button class="btn-close" data-close="garage-screen">✕</button>
+      </div>
+      <div class="custom-bar">
+        <span>Paint Color:</span>
+        <div id="color-swatches" class="swatches"></div>
+        <button id="btn-repair-cur" class="btn-small">REPAIR ($150)</button>
+        <button id="btn-upgrade-cur" class="btn-small">TURBO UPGRADE ($800)</button>
+      </div>
+      <div id="garage-list" class="scroll-grid"></div>
+    </div>
+  </div>
+
+  <!-- SHOP / GUN STORE / INVENTORY / PROPERTY MODAL -->
+  <div id="shop-screen" class="overlay-screen hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 id="shop-title">INVENTORY &amp; SHOPS</h2>
+        <div class="modal-cash">Cash: $<span id="shop-cash">0</span></div>
+        <button class="btn-close" data-close="shop-screen">✕</button>
+      </div>
+      <div class="tabs-row">
+        <button class="tab-btn active" data-tab="weapons">WEAPONS &amp; AMMO</button>
+        <button class="tab-btn" data-tab="gear">GEAR &amp; FOOD</button>
+        <button class="tab-btn" data-tab="properties">PROPERTIES</button>
+        <button class="tab-btn" data-tab="boats">BOATS</button>
+      </div>
+      <div id="shop-list" class="scroll-grid"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-screen" class="overlay-screen hidden">
+    <div class="modal-card compact">
+      <div class="modal-head">
+        <h2>SETTINGS</h2>
+        <button class="btn-close" data-close="settings-screen">✕</button>
+      </div>
+      <div class="setting-row">
+        <label>Graphics Quality</label>
+        <select id="set-quality">
+          <option value="low">Low (Battery Saver)</option>
+          <option value="med" selected>Medium (Balanced)</option>
+          <option value="high">High (Max Detail)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Weather</label>
+        <select id="set-weather">
+          <option value="auto" selected>Dynamic Auto</option>
+          <option value="clear">Clear Sun</option>
+          <option value="fog">Foggy</option>
+          <option value="rain">Rain</option>
+          <option value="storm">Thunderstorm</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Time of Day</label>
+        <select id="set-time">
+          <option value="cycle" selected>24h Cycle</option>
+          <option value="dawn">Sunrise</option>
+          <option value="noon">Midday</option>
+          <option value="sunset">Sunset</option>
+          <option value="night">Midnight</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Camera Sensitivity</label>
+        <input id="set-sens" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label>Audio Volume</label>
+        <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.65" />
+      </div>
+      <div class="setting-row">
+        <label>Touch Controls</label>
+        <select id="set-touch">
+          <option value="auto" selected>Auto Detect</option>
+          <option value="on">Always Show</option>
+          <option value="off">Hide (Keyboard Only)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS HELP MODAL -->
+  <div id="controls-screen" class="overlay-screen hidden">
+    <div class="modal-card compact">
+      <div class="modal-head">
+        <h2>CONTROLS</h2>
+        <button class="btn-close" data-close="controls-screen">✕</button>
+      </div>
+      <div class="controls-help">
+        <p><b>Mobile Touch:</b> Left joystick to move, drag right screen to look, FIRE/AIM/JUMP/RUN buttons. In vehicles: Steer Left/Right, GAS, BRK, NITRO, EXIT.</p>
+        <p><b>Keyboard &amp; Mouse:</b> WASD Move/Drive, Mouse Look, Left Click Shoot, Right Click Aim, Space Jump/Handbrake, Shift Sprint/Nitro, E Interact, F Enter/Exit Vehicle, R Reload, 1-8 Weapons, C Camera, M Map, ESC Pause.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

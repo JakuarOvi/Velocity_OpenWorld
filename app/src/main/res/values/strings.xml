@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Velocity Rush 3D</string>
+    <string name="splash_subtitle">OPEN WORLD ACTION &amp; DRIVING</string>
+    <string name="loading_engine">INITIALIZING 3D ENGINE...</string>
+</resources>

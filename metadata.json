@@ -1,0 +1,8 @@
+{
+  "name": "Velocity Rush 3D",
+  "description": "Open-world 3D action and driving game for Android with vehicles, weapons, boats, missions, dynamic weather, and full touch controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
